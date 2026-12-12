@@ -53,14 +53,32 @@ macOS/Linux shortcut:
 bash start.sh
 ```
 
-The script creates a local `.venv`, installs `requirements.txt`, downloads `models/best.pt` from Hugging Face, then starts Gradio at `http://127.0.0.1:7860`.
+The launcher checks the local checkpoint or retrieves it from a fixed revision.
+A verified checkpoint is required before model loading, including when starting
+`app.py` directly. The default launcher then creates a local `.venv`, installs
+`requirements.txt` and starts Gradio on `http://127.0.0.1:7860`.
+
+### Checkpoint integrity
+
+The expected file has 22,550,346 bytes and SHA-256
+`db4ddd5e9603d31051dcee57a8f035180cedd30834a41da44619d8c020695cf9`.
+See [the pinned release](https://huggingface.co/DefendIntelligence/vessel-detection/tree/67f6ef787f726bc874b35a96541c6b61732f699d/models).
+Only use trusted checkpoints. If an existing file differs, it stays untouched.
+Move it somewhere safe before retrying. The download uses a temporary file
+and requires a local filesystem supporting hard links.
+
+`--download-only` skips virtual environment setup and dependency installation.
+`--skip-install` uses the existing virtual environment, or the current Python
+if the environment does not exist. Both launchers forward their arguments.
+Run `python -m unittest test_model_file` to test interrupted transfers, integrity
+checks and reuse with offline fixtures.
 
 Useful options:
 
 ```bash
 python run_local.py --download-only
 python run_local.py --skip-install
-python run_local.py --host 0.0.0.0 --port 7860
+python run_local.py --host 127.0.0.1 --port 7860
 ```
 
 ## Use The App

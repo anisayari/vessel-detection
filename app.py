@@ -8,10 +8,10 @@ import gradio as gr
 from PIL import Image, ImageDraw, ImageFont
 from ultralytics import YOLO
 
+from model_file import MODEL_PATH, verify
+
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "models" / "best.pt"
-MODEL_URL = "https://huggingface.co/DefendIntelligence/vessel-detection/resolve/main/models/best.pt"
 EXAMPLES_DIR = ROOT / "examples"
 MAIN_EXAMPLE_PATH = EXAMPLES_DIR / "example-00-multi-vessel-patch.png"
 MAX_TILES = 196
@@ -20,10 +20,7 @@ BATCH_SIZE = 8
 
 @lru_cache(maxsize=1)
 def load_model() -> YOLO:
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Model not found: {MODEL_PATH}. Run `python run_local.py` or download it from {MODEL_URL}."
-        )
+    verify(MODEL_PATH)
     return YOLO(str(MODEL_PATH))
 
 

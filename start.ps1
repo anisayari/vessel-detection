@@ -1,7 +1,8 @@
 $ErrorActionPreference = "Stop"
-
+$entryPoint = Join-Path $PSScriptRoot "run_local.py"
 if (Get-Command py -ErrorAction SilentlyContinue) {
-    py -3 run_local.py
+    py -3 $entryPoint @args
 } else {
-    python run_local.py
+    python $entryPoint @args
 }
+exit $LASTEXITCODE
