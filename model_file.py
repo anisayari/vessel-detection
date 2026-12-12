@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -16,16 +17,28 @@ EXPECTED_SHA256 = "db4ddd5e9603d31051dcee57a8f035180cedd30834a41da44619d8c020695
 
 
 def verify(path: Path) -> None:
-    if path.is_symlink() or not path.is_file() or path.stat().st_size != EXPECTED_BYTES:
-        raise ValueError(f"Missing or unexpected checkpoint at {path}. See README.md.")
+    """Check a local regular file without retrieving, loading or modifying it."""
+    try:
+        before = path.lstat()
+    except FileNotFoundError:
+        raise ValueError("Local checkpoint is missing. See README.md.") from None
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError("Expected a regular file. Links and directories are unsupported.")
+    if before.st_size != EXPECTED_BYTES:
+        raise ValueError(f"Unexpected size ({before.st_size} bytes, expected {EXPECTED_BYTES}).")
     digest = hashlib.sha256()
     with path.open("rb") as handle:
+        if not os.path.samestat(before, os.fstat(handle.fileno())):
+            raise ValueError("Local file changed before verification. Retry the check.")
         while chunk := handle.read(1024 * 1024):
             digest.update(chunk)
+    after = path.lstat()
+    if (not os.path.samestat(before, after)
+            or before.st_size != after.st_size
+            or before.st_mtime_ns != after.st_mtime_ns):
+        raise ValueError("Local file changed during verification. Retry the check.")
     if digest.hexdigest() != EXPECTED_SHA256:
-        raise ValueError(
-            f"SHA-256 mismatch for {path}. Leave this checkpoint unloaded."
-        )
+        raise ValueError("SHA-256 mismatch. Leave this checkpoint unloaded.")
 
 
 def ensure_model(path: Path = MODEL_PATH) -> None:

@@ -7,7 +7,7 @@ import sys
 import venv
 from pathlib import Path
 
-from model_file import MODEL_PATH, ensure_model
+from model_file import MODEL_PATH, ensure_model, verify
 
 ROOT = Path(__file__).resolve().parent
 VENV_DIR = ROOT / ".venv"
@@ -49,12 +49,27 @@ def main() -> None:
         action="store_true",
         help="Do not install Python dependencies.",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--download-only", action="store_true", help="Download the model and exit."
+    )
+    mode.add_argument(
+        "--verify-only", action="store_true",
+        help="Check the local file without downloading, installing or starting anything.",
     )
     parser.add_argument("--host", default="127.0.0.1", help="Gradio server host.")
     parser.add_argument("--port", type=int, default=7860, help="Gradio server port.")
     args = parser.parse_args()
+
+    if args.verify_only:
+        try:
+            verify(MODEL_PATH)
+        except ValueError as exc:
+            parser.exit(1, f"Local check failed. {exc}\n")
+        except OSError:
+            parser.exit(1, "Local check failed. Check file access and retry.\n")
+        print("Local file matches the published size and SHA-256.")
+        return
 
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")

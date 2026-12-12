@@ -60,6 +60,16 @@ A verified checkpoint is required before model loading, including when starting
 
 ### Checkpoint integrity
 
+For a read-only check, run `python run_local.py --verify-only`. It uses
+only the Python standard library. A missing file fails locally without a
+download, directory creation, package installation or server startup.
+The check returns 0 for a matching file and 1 for an absent, unreadable,
+changed or invalid file. It rejects symbolic links. Combining this option
+with `--download-only` is a usage error (exit 2).
+
+The check applies to the file when it is read. It does not lock the file
+against subsequent edits or establish the safety of a checkpoint.
+
 The expected file has 22,550,346 bytes and SHA-256
 `db4ddd5e9603d31051dcee57a8f035180cedd30834a41da44619d8c020695cf9`.
 See [the pinned release](https://huggingface.co/DefendIntelligence/vessel-detection/tree/67f6ef787f726bc874b35a96541c6b61732f699d/models).
